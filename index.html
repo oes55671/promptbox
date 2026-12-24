@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';"
+  />
+  <title>PromptBox — Simple Browser Prompt Manager</title>
+  <meta name="description" content="Free, no-login prompt vault that lives in your browser. Save prompts, filter by tag, fill {{variables}}, and copy in one click." />
+  <meta property="og:title" content="PromptBox — Free Browser Prompt Vault" />
+  <meta property="og:description" content="Save, search, tag, and one-click copy your AI prompts locally in your browser. No login, no backend." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="style.css?v=1.0" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">P</div>
+        <div>
+          <div class="logo">PromptBox <span class="badge">v1.0</span></div>
+          <p class="subtitle">Local-first prompt vault. No login, instant copy.</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="theme-switch" role="group" aria-label="Theme">
+          <button id="darkThemeBtn" class="theme-opt active" data-theme="dark">Dark</button>
+          <button id="lightThemeBtn" class="theme-opt" data-theme="light">Light</button>
+        </div>
+        <button id="exportBtn" class="btn-ghost" title="Export prompts as JSON">Export</button>
+        <button id="importBtn" class="btn-ghost" title="Import prompts from JSON">Import</button>
+        <input id="importFile" type="file" accept="application/json" hidden />
+        <button id="newPromptBtn" class="btn-primary">+ New Prompt <kbd class="kbd-inline">N</kbd></button>
+      </div>
+    </header>
+
+    <section class="search-bar-section">
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="searchInput" type="search" placeholder="Search prompts, tags, or keywords..." />
+        <kbd class="kbd">Ctrl K</kbd>
+      </div>
+      <div class="filter-row">
+        <div id="filterPills" class="filter-pills"></div>
+        <div class="stats" id="promptCount">0 prompts</div>
+      </div>
+    </section>
+
+    <main id="promptList" class="prompt-grid"></main>
+  </div>
+
+  <!-- Create / Edit Prompt Modal -->
+  <div id="editorModal" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <h3 id="editorTitle">New Prompt</h3>
+        <button id="editorCloseBtn" class="btn-icon-close" aria-label="Close">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label for="titleInput">Title</label>
+        <input id="titleInput" type="text" maxlength="120" placeholder="e.g. Clean X reply without AI tone" />
+      </div>
+
+      <div class="form-group">
+        <label for="tagInput">Tag / Tool</label>
+        <div class="tag-picker">
+          <input id="tagInput" type="text" maxlength="32" placeholder="Pick below or type custom tag..." />
+          <div id="presetTags" class="preset-tags">
+            <button type="button" class="preset-chip" data-tag="Antigravity">Antigravity</button>
+            <button type="button" class="preset-chip" data-tag="Grok">Grok</button>
+            <button type="button" class="preset-chip" data-tag="Claude">Claude</button>
+            <button type="button" class="preset-chip" data-tag="ChatGPT">ChatGPT</button>
+            <button type="button" class="preset-chip" data-tag="Coding">Coding</button>
+            <button type="button" class="preset-chip" data-tag="Writing">Writing</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="label-row">
+          <label for="bodyInput">Prompt</label>
+          <button type="button" id="insertVarBtn" class="btn-chip">+ Insert {{variable}}</button>
+        </div>
+        <textarea id="bodyInput" rows="6" maxlength="10000" placeholder="Write or paste your prompt here..."></textarea>
+        <div class="editor-meta">
+          <span id="detectedVars" class="hint">Tip: wrap words in {{brackets}} to make fill-in blanks</span>
+          <span class="hint">Ctrl + Enter to save</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="editorCancelBtn" class="btn-ghost">Cancel</button>
+        <button id="savePromptBtn" class="btn-primary">Save Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fill Variables Modal -->
+  <div id="varModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="varModalTitle">Fill Variables</h3>
+        <button id="varModalClose" class="btn-icon-close" aria-label="Close">✕</button>
+      </div>
+      <div id="varFields" class="modal-fields"></div>
+      <div class="form-group">
+        <label>Live Preview</label>
+        <div class="modal-preview" id="varPreview"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="varCancelBtn" class="btn-ghost">Cancel</button>
+        <button id="varCopyBtn" class="btn-primary">Copy Filled Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">
+    <span id="toastText">Copied to clipboard!</span>
+    <button id="toastUndo" class="toast-undo hidden">Undo</button>
+  </div>
+
+  <script src="app.js?v=1.0"></script>
+</body>
+</html>
