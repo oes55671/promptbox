@@ -368,6 +368,53 @@ body {
   border-color: var(--accent);
 }
 
+.card.dragging {
+  opacity: 0.45;
+  transform: scale(0.99);
+}
+
+.card.drag-over {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.card-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.drag-handle {
+  color: var(--muted);
+  cursor: grab;
+  font-size: 0.9rem;
+  line-height: 1;
+  user-select: none;
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+
+.card:hover .drag-handle {
+  opacity: 1;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.card-actions-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.copy-count {
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
 .card-top {
   display: flex;
   justify-content: space-between;

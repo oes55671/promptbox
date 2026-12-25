@@ -12,6 +12,7 @@ const STARTER_PROMPTS = [
     title: "Blender Python 3D Scene Builder",
     tool: "Antigravity",
     pinned: true,
+    copies: 3,
     body: "Write a clean Blender 5.3 Python script that builds a minimalist floating desk with warm key light and cool rim light, saves the .blend file, and renders a 1280x720 Cycles PNG."
   },
   {
@@ -19,6 +20,7 @@ const STARTER_PROMPTS = [
     title: "Natural X Post (No AI Tone)",
     tool: "Antigravity",
     pinned: false,
+    copies: 5,
     body: "Rewrite this update as a short, casual X post under 280 characters. No em-dashes, no hype, no corporate buzzwords. Sound like a real beginner sharing progress."
   },
   {
@@ -26,6 +28,7 @@ const STARTER_PROMPTS = [
     title: "Quick Feature Explainer",
     tool: "Grok",
     pinned: false,
+    copies: 1,
     body: "Explain {{feature}} for a {{audience}} in 3 short, plain-English sentences. Avoid jargon and include one concrete example."
   }
 ];
@@ -43,7 +46,8 @@ function sanitizePrompt(raw, fallbackId) {
   if (!title || !body) return null;
   const tool = sanitizeTag(raw.tool);
   const id = typeof raw.id === "string" && raw.id.length <= 64 ? raw.id : fallbackId;
-  return { id, title, tool, pinned: Boolean(raw.pinned), body };
+  const copies = Number.isFinite(Number(raw.copies)) && Number(raw.copies) >= 0 ? Math.floor(Number(raw.copies)) : 0;
+  return { id, title, tool, pinned: Boolean(raw.pinned), copies, body };
 }
 
 function loadPrompts() {
@@ -71,6 +75,7 @@ let searchQuery = "";
 let editingId = null;
 let lastDeleted = null;
 let activeModalItem = null;
+let draggedId = null;
 let toastTimer = null;
 
 // Elements
@@ -252,6 +257,7 @@ function saveFromEditor() {
     title,
     tool,
     pinned: false,
+    copies: 0,
     body
   });
   savePrompts(prompts);
@@ -346,6 +352,11 @@ varModal.addEventListener("click", (e) => {
   if (e.target === varModal) closeVarModal();
 });
 varCopyBtn.addEventListener("click", async () => {
+  if (activeModalItem) {
+    activeModalItem.copies = (activeModalItem.copies || 0) + 1;
+    savePrompts(prompts);
+    render();
+  }
   await copyText(getFilledText(), "Filled prompt copied!");
   closeVarModal();
 });
@@ -408,20 +419,68 @@ function render() {
   filtered.forEach((item) => {
     const card = document.createElement("article");
     card.className = item.pinned ? "card pinned" : "card";
+    card.draggable = true;
+    card.dataset.id = item.id;
+
+    card.addEventListener("dragstart", (e) => {
+      draggedId = item.id;
+      card.classList.add("dragging");
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", item.id);
+      }
+    });
+    card.addEventListener("dragend", () => {
+      draggedId = null;
+      card.classList.remove("dragging");
+      promptList.querySelectorAll(".drag-over").forEach((el) => el.classList.remove("drag-over"));
+    });
+    card.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      if (draggedId && draggedId !== item.id) {
+        card.classList.add("drag-over");
+      }
+    });
+    card.addEventListener("dragleave", () => {
+      card.classList.remove("drag-over");
+    });
+    card.addEventListener("drop", (e) => {
+      e.preventDefault();
+      card.classList.remove("drag-over");
+      if (!draggedId || draggedId === item.id) return;
+      const fromIdx = prompts.findIndex((p) => p.id === draggedId);
+      const toIdx = prompts.findIndex((p) => p.id === item.id);
+      if (fromIdx === -1 || toIdx === -1) return;
+      const [moved] = prompts.splice(fromIdx, 1);
+      prompts.splice(toIdx, 0, moved);
+      savePrompts(prompts);
+      render();
+      showToast("Reordered");
+    });
 
     const top = document.createElement("div");
     top.className = "card-top";
 
+    const titleWrap = document.createElement("div");
+    titleWrap.className = "card-title-wrap";
+
+    const handle = document.createElement("span");
+    handle.className = "drag-handle";
+    handle.title = "Drag to reorder";
+    handle.textContent = "⋮⋮";
+
     const title = document.createElement("div");
     title.className = "card-title";
     title.textContent = item.title;
+
+    titleWrap.append(handle, title);
 
     const tag = document.createElement("span");
     tag.className = "tag";
     tag.dataset.tool = item.tool;
     tag.textContent = item.tool;
 
-    top.append(title, tag);
+    top.append(titleWrap, tag);
 
     const body = document.createElement("div");
     body.className = "card-body";
@@ -439,8 +498,22 @@ function render() {
         openVarModal(item, vars);
         return;
       }
+      item.copies = (item.copies || 0) + 1;
+      savePrompts(prompts);
+      render();
       copyText(item.body, "Copied to clipboard!");
     });
+
+    const leftActions = document.createElement("div");
+    leftActions.className = "card-actions-left";
+    leftActions.append(copyBtn);
+
+    if (item.copies > 0) {
+      const countEl = document.createElement("span");
+      countEl.className = "copy-count";
+      countEl.textContent = `${item.copies}x`;
+      leftActions.append(countEl);
+    }
 
     const rightActions = document.createElement("div");
     rightActions.className = "card-actions-right";
@@ -494,7 +567,7 @@ function render() {
     });
 
     rightActions.append(pinBtn, dupBtn, editBtn, delBtn);
-    actions.append(copyBtn, rightActions);
+    actions.append(leftActions, rightActions);
     card.append(top, body, actions);
     promptList.append(card);
   });
