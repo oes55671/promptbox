@@ -76,6 +76,8 @@ let toastTimer = null;
 // Elements
 const darkThemeBtn = document.getElementById("darkThemeBtn");
 const lightThemeBtn = document.getElementById("lightThemeBtn");
+const xmasThemeBtn = document.getElementById("xmasThemeBtn");
+const snowCanvas = document.getElementById("snowCanvas");
 const exportBtn = document.getElementById("exportBtn");
 const importBtn = document.getElementById("importBtn");
 const importFile = document.getElementById("importFile");
@@ -544,17 +546,89 @@ importFile.addEventListener("change", async (e) => {
   }
 });
 
+// Lightweight Snowfall Animation (Christmas Theme)
+let snowRaf = null;
+let flakes = [];
+
+function stopSnow() {
+  if (snowRaf) {
+    cancelAnimationFrame(snowRaf);
+    snowRaf = null;
+  }
+  snowCanvas.classList.add("hidden");
+}
+
+function startSnow() {
+  snowCanvas.classList.remove("hidden");
+  const ctx = snowCanvas.getContext("2d");
+  if (!ctx) return;
+
+  function resize() {
+    snowCanvas.width = window.innerWidth;
+    snowCanvas.height = window.innerHeight;
+  }
+  resize();
+
+  if (flakes.length === 0) {
+    flakes = Array.from({ length: 55 }, () => ({
+      x: Math.random() * snowCanvas.width,
+      y: Math.random() * snowCanvas.height,
+      r: Math.random() * 2.2 + 0.9,
+      speed: Math.random() * 0.8 + 0.35,
+      drift: Math.random() * 0.5 - 0.25,
+      alpha: Math.random() * 0.5 + 0.25
+    }));
+  }
+
+  function tick() {
+    ctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+    for (const f of flakes) {
+      f.y += f.speed;
+      f.x += f.drift;
+      if (f.y > snowCanvas.height + 5) {
+        f.y = -5;
+        f.x = Math.random() * snowCanvas.width;
+      }
+      if (f.x > snowCanvas.width + 5) f.x = -5;
+      if (f.x < -5) f.x = snowCanvas.width + 5;
+
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+      ctx.fill();
+    }
+    snowRaf = requestAnimationFrame(tick);
+  }
+  if (!snowRaf) tick();
+}
+
+window.addEventListener("resize", () => {
+  if (!snowCanvas.classList.contains("hidden")) {
+    snowCanvas.width = window.innerWidth;
+    snowCanvas.height = window.innerHeight;
+  }
+});
+
 // Theme Switch
 function applyTheme(mode) {
-  const isLight = mode === "light";
-  document.body.classList.toggle("light", isLight);
-  darkThemeBtn.classList.toggle("active", !isLight);
-  lightThemeBtn.classList.toggle("active", isLight);
-  localStorage.setItem(THEME_KEY, isLight ? "light" : "dark");
+  const safeMode = mode === "light" || mode === "xmas" ? mode : "dark";
+  document.body.classList.toggle("light", safeMode === "light");
+  document.body.classList.toggle("xmas", safeMode === "xmas");
+  darkThemeBtn.classList.toggle("active", safeMode === "dark");
+  lightThemeBtn.classList.toggle("active", safeMode === "light");
+  xmasThemeBtn.classList.toggle("active", safeMode === "xmas");
+  localStorage.setItem(THEME_KEY, safeMode);
+
+  if (safeMode === "xmas") {
+    startSnow();
+  } else {
+    stopSnow();
+  }
 }
 
 darkThemeBtn.addEventListener("click", () => applyTheme("dark"));
 lightThemeBtn.addEventListener("click", () => applyTheme("light"));
+xmasThemeBtn.addEventListener("click", () => applyTheme("xmas"));
 
 // Global Keyboard Shortcuts
 document.addEventListener("keydown", (e) => {

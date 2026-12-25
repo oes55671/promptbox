@@ -14,7 +14,7 @@
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="style.css?v=1.0" />
+  <link rel="stylesheet" href="style.css?v=1.1" />
 </head>
 <body>
   <div class="app">
@@ -22,7 +22,7 @@
       <div class="brand">
         <div class="brand-mark">P</div>
         <div>
-          <div class="logo">PromptBox <span class="badge">v1.0</span></div>
+          <div class="logo">PromptBox <span class="badge">v1.1</span></div>
           <p class="subtitle">Local-first prompt vault. No login, instant copy.</p>
         </div>
       </div>
@@ -31,6 +31,7 @@
         <div class="theme-switch" role="group" aria-label="Theme">
           <button id="darkThemeBtn" class="theme-opt active" data-theme="dark">Dark</button>
           <button id="lightThemeBtn" class="theme-opt" data-theme="light">Light</button>
+          <button id="xmasThemeBtn" class="theme-opt" data-theme="xmas">🎄 Xmas</button>
         </div>
         <button id="exportBtn" class="btn-ghost" title="Export prompts as JSON">Export</button>
         <button id="importBtn" class="btn-ghost" title="Import prompts from JSON">Import</button>
@@ -125,6 +126,7 @@
     <button id="toastUndo" class="toast-undo hidden">Undo</button>
   </div>
 
-  <script src="app.js?v=1.0"></script>
+  <canvas id="snowCanvas" class="snow-canvas hidden" aria-hidden="true"></canvas>
+  <script src="app.js?v=1.1"></script>
 </body>
 </html>
